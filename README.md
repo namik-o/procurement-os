@@ -2,6 +2,8 @@
 
 **See every vendor contract, never miss a notice deadline, and let AI read the small print while a person makes the decision.**
 
+**[Open the live demo](https://procurement-os-delta.vercel.app)**. No sign-in needed: visitors can look at everything, and only the owner can change it.
+
 A fast-growing software company buys from new vendors every month. Contracts end up in different inboxes, some renew by themselves at a higher price, and nobody is sure which vendors can see customer data. Procurement OS puts vendors, contracts, renewals and new purchase requests in one place. Procurement sees what needs a decision and when, and finance sees what the company has committed to spend.
 
 > **Sample data, fictional company.** Northwind Cloud, its contracts, prices and usage are all invented, and so are its vendors, except AWS and Google Cloud on the cloud bill. Nothing here shows what those two really charge. The demo date is fixed at 26 December 2026.
