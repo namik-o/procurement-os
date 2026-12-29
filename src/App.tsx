@@ -8,6 +8,7 @@ import Contracts from './screens/Contracts';
 import Intake from './screens/Intake';
 import Overview from './screens/Overview';
 import Renewals from './screens/Renewals';
+import Reports from './screens/Reports';
 import Review from './screens/Review';
 import SignIn from './screens/SignIn';
 
@@ -18,6 +19,7 @@ const PAGES = [
   { path: '#/intake', label: 'Intake' },
   { path: '#/review', label: 'AI review' },
   { path: '#/cloud', label: 'Cloud bill' },
+  { path: '#/reports', label: 'Reports' },
 ];
 const getToday = () => supabase.rpc('app_today');
 
@@ -47,6 +49,7 @@ export default function App() {
   if (hash === '#/intake') screen = <Intake isOwner={owner.isOwner} />;
   if (hash === '#/review') screen = <Review owner={owner} />;
   if (hash === '#/cloud') screen = <CloudBill isOwner={owner.isOwner} />;
+  if (hash === '#/reports') screen = <Reports />;
   // A used or expired sign-in link comes back as #error=... instead of a page.
   const linkFailed = hash.startsWith('#error=');
   if (hash === '#/sign-in' || linkFailed) screen = <SignIn owner={owner} linkFailed={linkFailed} />;

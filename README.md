@@ -42,6 +42,12 @@ A bill shows what was charged, not how busy a server was. So the app combines it
 
 ![Cloud bill with findings, estimated savings and decisions](docs/screenshots/cloud-bill.png)
 
+### Reports: answers with the SQL behind them
+
+Eight ready reports, for example auto-renewal without a price cap, data access without a DPA, and notice deadlines by month. Each shows its result, the SQL that produced it, and a CSV download.
+
+![A report with its result and SQL](docs/screenshots/reports.png)
+
 ## Human in the loop
 
 **AI suggests, a person approves.**
@@ -140,6 +146,24 @@ npm run build      # check the code and build the website
 Run the two checks right after `db:reset`, because they expect the original sample data.
 
 The demo date is fixed at 26 December 2026, so the renewals list always looks the same. The database uses ports 56320 to 56329, so it can run next to another Supabase project. Supabase Studio is at <http://127.0.0.1:56323>.
+
+### Add your own report
+
+Every database view whose name starts with `report_` appears on the Reports screen by itself. Run this in the SQL editor of Supabase Studio, with your own query:
+
+```sql
+create view public.report_vendors_by_risk with (security_invoker = true) as
+select risk_level, count(*) as vendors
+from public.vendors
+group by risk_level;
+
+comment on view public.report_vendors_by_risk is 'Vendors by risk
+How many vendors are in each risk level?';
+
+grant select on public.report_vendors_by_risk to anon, authenticated;
+```
+
+The first line of the comment is the title, the rest is the description. A column that ends in `_usd` is shown as money, and one that ends in `_pct` as percent. Reports are public. To keep a new report after `db:reset`, save the same SQL as a file in `supabase/migrations`.
 
 ### Live AI mode (optional)
 

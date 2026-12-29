@@ -201,6 +201,24 @@ check('No saving is larger than its cost, and all savings together are less than
   ...expect(total(findings, 'saving_usd') < total(lines), 'savings are larger than the bill'),
 ]);
 
+// ---- Reports: compare each one with the rows it is made from ----
+const report = (name) => read(`report_${name}`);
+const sameNames = (rows, list) => rows.map((r) => r.vendor).sort().join() === list.map((c) => vendorById.get(c.vendor_id).name).sort().join();
+const highRisk = running.filter((c) => vendorById.get(c.vendor_id).risk_level === 'high');
+const [byTeam, topVendors, noCap, noDpa, risky, calendar, pipeline, priceMix] = await Promise.all(
+  ['spend_by_team', 'top_vendors', 'no_price_cap', 'missing_dpa', 'high_risk_vendors', 'notice_calendar', 'request_pipeline', 'cloud_price_mix'].map(report));
+check('Reports add up to the contracts, requests and cloud bill', [
+  ...expect(sum(byTeam) === sum(running) && total(byTeam, 'contracts') === running.length, 'spend by team'),
+  ...expect(sum(topVendors) === sum(running) && topVendors.at(-1).running_total_pct === 100, 'top vendors'),
+  ...expect(sum(calendar) === sum(running) && total(calendar, 'contracts') === running.length, 'notice calendar'),
+  ...expect(sum(risky) === sum(highRisk), 'high-risk vendors'),
+  ...expect(total(pipeline, 'estimated_annual_cost_usd') === total(requests, 'estimated_annual_cost_usd') && total(pipeline, 'requests') === requests.length, 'request pipeline'),
+  ...expect(near(total(priceMix, 'cost_usd'), total(lines)), 'cloud price mix'),
+  ...priceMix.filter((r) => !near(r.cost_usd, r.full_price_usd + r.commitment_used_usd + r.commitment_unused_usd + r.spare_capacity_usd)).map((r) => `cloud price mix: ${r.service}`),
+  ...expect(sameNames(noCap, running.filter((c) => c.auto_renew && c.price_increase_cap_pct === null && c.annual_value_usd > 0)), 'no price cap'),
+  ...expect(sameNames(noDpa, running.filter((c) => !c.dpa_signed && c.data_access !== 'none')), 'missing DPA'),
+]);
+
 // Try to write as a visitor. The filter matches no row, so even if security
 // were broken this could not change any data.
 const write = await api('contracts?id=eq.-1', { method: 'PATCH', body: '{"annual_value_usd":1}' });

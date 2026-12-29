@@ -2,7 +2,7 @@
 -- Everything happens in one transaction that is undone at the end.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(29);
+select plan(31);
 
 -- Two test users: one is an owner, the other only has an account.
 insert into auth.users (id, email) values
@@ -28,6 +28,8 @@ select is((select count(*) from public.sample_contracts), 3::bigint, 'visitor ca
 select isnt_empty('select 1 from public.cloud_findings', 'visitor can read the cloud findings');
 select throws_ok($$insert into public.cloud_decisions values ('pgtap', 'keep')$$, '42501', null, 'visitor cannot decide about findings');
 select throws_ok('delete from public.cloud_bill_lines', '42501', null, 'visitor cannot change the cloud bill');
+select isnt_empty('select 1 from public.list_reports()', 'visitor can list the reports');
+select throws_ok('create view public.report_x as select 1', '42501', null, 'visitor cannot create reports');
 select throws_ok('update public.sample_contracts set body = body', '42501', null, 'visitor cannot edit the sample contracts');
 reset role;
 
