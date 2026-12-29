@@ -4,22 +4,39 @@ A small, open-source tool for vendor contracts, renewals and spend, built on [Su
 
 > **Sample data, fictional company.** Northwind Cloud, its vendors, prices and contracts are all invented. Any similarity to a real vendor is a coincidence.
 
-Work in progress. The database is ready; the app screens come next.
+Work in progress. The Overview, Renewals, Contracts and Intake screens are ready; AI contract review comes next.
 
-## Run the database locally
+## Run it locally
 
-You need [Docker](https://www.docker.com/products/docker-desktop/), the [Supabase CLI](https://supabase.com/docs/guides/local-development) and Node.js 20 or newer.
+You need [Docker](https://www.docker.com/products/docker-desktop/), the [Supabase CLI](https://supabase.com/docs/guides/local-development) and Node.js 22 or newer.
 
 ```bash
+npm install
 npm run db:start   # start the local database (the first time takes a few minutes)
-npm run db:reset   # rebuild all tables and sample data from scratch
-npm run check      # check that every total and date agrees
-npm run test:db    # check who can read and who can write
+npm run env        # save the local address and public key in .env.local
+npm run dev        # start the app
 ```
 
-Then open Supabase Studio at <http://127.0.0.1:56323>.
+Then open <http://127.0.0.1:5173>. Everyone can look at the data, but only an owner can change it. To sign in as an owner:
 
-The demo date is fixed at 26 December 2026, so the renewals list always looks the same. This project uses ports 56320 to 56329, so it can run next to another Supabase project.
+```bash
+npm run owner -- you@example.com
+```
+
+Enter the same address under "Owner sign-in". No real email is sent: the sign-in link appears in the local inbox at <http://127.0.0.1:56324>.
+
+Other commands:
+
+```bash
+npm run db:reset   # rebuild the sample data from scratch (this also removes local owners)
+npm run check      # check that every total and date in the sample data agrees
+npm run test:db    # check who can read and who can write
+npm run build      # check the code and build the website
+```
+
+Run the two checks right after `db:reset`, because they expect the original sample data.
+
+The demo date is fixed at 26 December 2026, so the renewals list always looks the same. The database uses ports 56320 to 56329, so it can run next to another Supabase project. Supabase Studio is at <http://127.0.0.1:56323>.
 
 ## About the numbers
 

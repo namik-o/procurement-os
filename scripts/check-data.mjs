@@ -83,16 +83,16 @@ check('Running contracts have started and not ended; terminated ones have ended'
     return isRunning !== (c.status !== 'terminated');
   }).map((c) => `contract ${c.id}: ${c.status}, ${c.start_date} to ${c.renewal_date}`));
 
-// The renewals list only looks forward, so a missed deadline would be hidden.
-check('No running contract has already missed its notice deadline',
-  running.filter((c) => c.notice_deadline < today).map((c) => `contract ${c.id}: ${c.notice_deadline}`));
-
 const due = running
-  .filter((c) => c.notice_deadline >= today && c.notice_deadline <= addDays(today, 90))
+  .filter((c) => c.notice_deadline <= addDays(today, 90) && c.renewal_date > today)
   .sort((a, b) => a.notice_deadline.localeCompare(b.notice_deadline) || a.id - b.id);
-check('Renewals list = running contracts with a deadline in the next 90 days, in order',
+check('Renewals list = running contracts with a missed deadline or one in the next 90 days, in order',
   expect(due.map((c) => c.id).join() === renewals.map((r) => r.contract_id).join(),
     `expected ${due.map((c) => c.id)}, found ${renewals.map((r) => r.contract_id)}`));
+
+const missed = renewals.filter((r) => r.days_remaining < 0);
+check('The sample data has exactly one missed deadline',
+  expect(missed.length === 1, `found ${missed.length}`));
 
 check('Days remaining = notice deadline - today',
   renewals.filter((r) => r.days_remaining !== daysBetween(today, r.notice_deadline))
@@ -124,6 +124,6 @@ check('A visitor is not allowed to write',
   expect(write.status === 401 || write.status === 403, `the API answered ${write.status}`));
 
 const usd = (c) => (c / 100).toLocaleString('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 0 });
-console.log(`\nAs of ${today}: ${usd(sum(running))} a year in ${running.length} running contracts, ${renewals.length} with a notice deadline in the next 90 days.`);
+console.log(`\nAs of ${today}: ${usd(sum(running))} a year in ${running.length} running contracts, ${renewals.length} need a decision (${missed.length} missed, ${renewals.length - missed.length} in the next 90 days).`);
 console.log(failed ? `${failed} check(s) FAILED.` : 'All checks passed.');
 process.exit(failed ? 1 : 0);

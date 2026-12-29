@@ -32,7 +32,7 @@ insert into public.vendors (id, name, category, owner_team, risk_level, website)
 insert into public.contracts
   (id, vendor_id, contract_type, start_date, term_months, annual_value_usd, auto_renew,
    notice_days, price_increase_cap_pct, dpa_signed, data_access, status) values
-  -- SaaS
+  -- SaaS (contract 9 is the example of a missed notice deadline)
   ( 1,  1, 'Subscription', '2026-02-01', 12,  96000, true,  30, 5.00, true,  'limited',       'renewing'),
   ( 2,  2, 'Subscription', '2026-03-01', 12,  68400, true,  60, null, true,  'limited',       'active'),
   ( 3,  3, 'Subscription', '2026-03-15', 12,  31200, false, 30, null, false, 'none',          'active'),
@@ -41,7 +41,7 @@ insert into public.contracts
   ( 6,  6, 'MSA',          '2025-04-01', 36,      0, true,  90, null, true,  'customer data', 'active'),
   ( 7,  6, 'Order Form',   '2026-04-01', 12, 186000, true,  90, 5.00, true,  'customer data', 'renewing'),
   ( 8,  7, 'Order Form',   '2026-09-01', 12, 112000, false, 30, 6.00, true,  'limited',       'active'),
-  ( 9,  8, 'Subscription', '2026-06-15', 12,  18600, true,  30, null, true,  'limited',       'active'),
+  ( 9,  8, 'Subscription', '2026-01-10', 12,  18600, true,  30, null, true,  'limited',       'active'),
   (10,  9, 'Subscription', '2026-02-20', 12,  74400, false, 45, 5.00, true,  'customer data', 'renewing'),
   -- Cloud
   (11, 10, 'MSA',          '2024-10-01', 36,      0, true,  90, null, true,  'customer data', 'active'),

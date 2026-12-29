@@ -1,0 +1,84 @@
+import { useEffect, useState } from 'react';
+import { formatDate } from './lib/format';
+import { supabase } from './lib/supabase';
+import { useOwner } from './lib/useOwner';
+import { useQuery } from './lib/useQuery';
+import Contracts from './screens/Contracts';
+import Intake from './screens/Intake';
+import Overview from './screens/Overview';
+import Renewals from './screens/Renewals';
+import SignIn from './screens/SignIn';
+
+const PAGES = [
+  { path: '#/', label: 'Overview' },
+  { path: '#/renewals', label: 'Renewals' },
+  { path: '#/contracts', label: 'Contracts' },
+  { path: '#/intake', label: 'Intake' },
+];
+const getToday = () => supabase.rpc('app_today');
+
+// The part of the address after # decides which screen is shown. This needs no
+// extra library and no server settings.
+function useHash() {
+  const [hash, setHash] = useState(window.location.hash);
+  useEffect(() => {
+    const update = () => {
+      setHash(window.location.hash);
+      window.scrollTo(0, 0);
+    };
+    window.addEventListener('hashchange', update);
+    return () => window.removeEventListener('hashchange', update);
+  }, []);
+  return hash || '#/';
+}
+
+export default function App() {
+  const hash = useHash();
+  const owner = useOwner();
+  const { data: today } = useQuery<string>(getToday);
+
+  let screen = <Overview />;
+  if (hash === '#/renewals') screen = <Renewals />;
+  if (hash === '#/contracts') screen = <Contracts />;
+  if (hash === '#/intake') screen = <Intake isOwner={owner.isOwner} />;
+  if (hash === '#/sign-in') screen = <SignIn owner={owner} />;
+
+  return (
+    <>
+      <div className="bg-amber-100 px-4 py-1.5 text-center text-sm text-amber-950">
+        <strong className="font-semibold">Sample data, fictional company.</strong>
+        {today && ` Shown as of ${formatDate(today)}.`}
+      </div>
+      <header className="border-b border-stone-200 bg-white">
+        <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-x-8 gap-y-2 px-4 py-3 sm:px-6">
+          <a href="#/" className="flex items-center gap-2 font-semibold">
+            <img src="/favicon.svg" alt="" className="size-7" />
+            <span>Procurement OS <span className="hidden font-normal text-stone-600 sm:inline">Northwind Cloud</span></span>
+          </a>
+          <nav aria-label="Main" className="order-last flex w-full gap-1 text-sm sm:order-none sm:w-auto">
+            {PAGES.map((p) => (
+              <a
+                key={p.path}
+                href={p.path}
+                aria-current={hash === p.path ? 'page' : undefined}
+                className={`rounded-lg px-3 py-1.5 ${hash === p.path ? 'bg-emerald-50 font-medium text-emerald-900' : 'text-stone-600 hover:bg-stone-100'}`}
+              >
+                {p.label}
+              </a>
+            ))}
+          </nav>
+          <div className="ml-auto text-sm">
+            {owner.email ? (
+              <button onClick={() => void supabase.auth.signOut()} className="text-stone-600 hover:underline">
+                Sign out{owner.isOwner ? ' (owner)' : ''}
+              </button>
+            ) : (
+              <a href="#/sign-in" className="text-stone-600 hover:underline">Owner sign-in</a>
+            )}
+          </div>
+        </div>
+      </header>
+      <main className="mx-auto max-w-7xl px-4 py-8 sm:px-6">{screen}</main>
+    </>
+  );
+}

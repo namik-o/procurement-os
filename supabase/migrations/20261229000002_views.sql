@@ -1,7 +1,9 @@
 -- Views used by the app screens. "security_invoker" means a view follows the
 -- same read rules as the person using it.
 
--- 1. Contracts whose notice deadline falls in the next 90 days
+-- 1. Contracts that need a decision: the notice deadline falls in the next 90
+--    days, or it was missed and the contract has not renewed yet. A missed
+--    deadline has a negative days_remaining, so it sorts to the top.
 create view public.renewals_due with (security_invoker = true) as
 select c.id as contract_id,
        v.name as vendor,
@@ -20,10 +22,11 @@ select c.id as contract_id,
 from public.contracts c
 join public.vendors v on v.id = c.vendor_id
 where c.status in ('active', 'renewing')
-  and c.notice_deadline between public.app_today() and public.app_today() + 90
+  and c.notice_deadline <= public.app_today() + 90
+  and c.renewal_date > public.app_today()
 order by c.notice_deadline, c.id;
 comment on view public.renewals_due is
-  'Running contracts whose notice deadline is in the next 90 days, most urgent first.';
+  'Running contracts whose notice deadline is in the next 90 days or was missed, most urgent first.';
 
 -- 2. Annual contract value by category and owner team
 create view public.spend_by_category with (security_invoker = true) as

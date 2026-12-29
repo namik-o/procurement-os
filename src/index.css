@@ -1,0 +1,17 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  /* Status colors. Always shown together with an icon and a word. */
+  --color-good: #0aac23;
+  --color-warning: #fbb315;
+  --color-serious: #f18a59;
+  --color-critical: #dc3c3d;
+}
+
+body {
+  @apply bg-stone-50 text-stone-900 antialiased;
+}
+:focus-visible {
+  @apply outline-2 outline-offset-2 outline-emerald-700;
+}
