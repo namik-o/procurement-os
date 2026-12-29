@@ -86,3 +86,107 @@ insert into public.intake_requests
 select setval(pg_get_serial_sequence('public.vendors', 'id'),         (select max(id) from public.vendors));
 select setval(pg_get_serial_sequence('public.contracts', 'id'),       (select max(id) from public.contracts));
 select setval(pg_get_serial_sequence('public.intake_requests', 'id'), (select max(id) from public.intake_requests));
+
+-- Sample contract texts for the AI review. The terms match the contracts above.
+insert into public.sample_contracts (id, contract_id, title, body, demo_extraction) values
+(1, 7, 'Brindlemere CRM: Order Form (clear terms)',
+$body$ORDER FORM
+
+Vendor: Brindlemere CRM
+Customer: Northwind Cloud
+Fictional sample document. Not a real contract.
+
+1. Services and fees. Vendor will provide the Brindlemere CRM Enterprise plan. The annual fee is USD 186,000, invoiced once a year in advance.
+
+2. Term. This Order Form starts on 1 April 2026 and runs for 12 months.
+
+3. Renewal. This Order Form renews automatically for further periods of 12 months, unless either party gives written notice of non-renewal at least 90 days before the end of the current term.
+
+4. Price at renewal. Vendor may increase the annual fee at each renewal by no more than 5% of the fee for the previous term.
+
+5. Customer data. Vendor processes Customer Data only to provide the services. Vendor shall not use Customer Data to train, retrain or improve any machine learning model.
+
+6. Liability. Each party's total liability under this Order Form is limited to the fees paid and payable in the 12 months before the event that caused the claim.$body$,
+$json${
+  "auto_renew": true,
+  "notice_days": 90,
+  "price_increase_cap_pct": 5,
+  "data_training_allowed": false,
+  "liability_cap": "Fees paid and payable in the 12 months before the claim",
+  "summary": "A one-year CRM order form that renews by itself unless we give notice 90 days before the term ends. Price increases are capped at 5%. The vendor may not train AI on our data.",
+  "confidence": 0.96,
+  "field_confidence": {"auto_renew": 0.99, "notice_days": 0.99, "price_increase_cap_pct": 0.98, "data_training_allowed": 0.98, "liability_cap": 0.96},
+  "field_quotes": {
+    "auto_renew": "This Order Form renews automatically for further periods of 12 months",
+    "notice_days": "written notice of non-renewal at least 90 days before the end of the current term",
+    "price_increase_cap_pct": "by no more than 5% of the fee for the previous term",
+    "data_training_allowed": "Vendor shall not use Customer Data to train, retrain or improve any machine learning model.",
+    "liability_cap": "limited to the fees paid and payable in the 12 months before the event that caused the claim"
+  }
+}$json$),
+(2, 17, 'Cindermind AI: Order Form (unclear AI training clause)',
+$body$ORDER FORM
+
+Vendor: Cindermind AI
+Customer: Northwind Cloud
+Fictional sample document. Not a real contract.
+
+1. Services and fees. Vendor will provide access to the Cindermind language model API. The committed annual fee is USD 310,000. Usage above the commitment is billed monthly at list price.
+
+2. Term and renewal. The initial term begins on 1 June 2026 and lasts 12 months. It will be extended for successive terms of the same length unless a party notifies the other in writing not less than 90 days before the current term expires.
+
+3. Renewal pricing. Fees for each renewal term will be Vendor's then-current list prices.
+
+4. Customer content. Customer keeps all rights in its prompts and outputs. Vendor may use service data, including de-identified excerpts of Customer content, to maintain, secure and enhance its services and underlying technology, except where Customer has opted out through the account settings.
+
+5. Liability. Except for breach of confidentiality, neither party's aggregate liability will exceed the greater of USD 100,000 and the fees paid in the six months before the claim.$body$,
+$json${
+  "auto_renew": true,
+  "notice_days": 90,
+  "price_increase_cap_pct": null,
+  "data_training_allowed": true,
+  "liability_cap": "The greater of USD 100,000 and the fees paid in the 6 months before the claim. No cap for breach of confidentiality.",
+  "summary": "A one-year AI model API order form that extends by itself unless we give notice 90 days before the term ends. Renewal is at list price, with no cap. The data clause does not say \"training\", but its wording could allow it unless we opt out.",
+  "confidence": 0.58,
+  "field_confidence": {"auto_renew": 0.97, "notice_days": 0.98, "price_increase_cap_pct": 0.9, "data_training_allowed": 0.58, "liability_cap": 0.93},
+  "field_quotes": {
+    "auto_renew": "It will be extended for successive terms of the same length unless a party notifies the other in writing",
+    "notice_days": "not less than 90 days before the current term expires",
+    "price_increase_cap_pct": "Fees for each renewal term will be Vendor's then-current list prices.",
+    "data_training_allowed": "Vendor may use service data, including de-identified excerpts of Customer content, to maintain, secure and enhance its services and underlying technology",
+    "liability_cap": "neither party's aggregate liability will exceed the greater of USD 100,000 and the fees paid in the six months before the claim"
+  }
+}$json$),
+(3, 27, 'Tallowridge Consulting: SOW (missing terms)',
+$body$STATEMENT OF WORK
+
+Vendor: Tallowridge Consulting
+Customer: Northwind Cloud
+Fictional sample document. Not a real contract.
+
+1. Work. Vendor will provide a team of cloud engineers to support Customer's platform migration.
+
+2. Fees. The fee is USD 175,000 a year, invoiced monthly in equal parts. Travel must be approved in writing in advance.
+
+3. Term. This SOW starts on 20 April 2026, runs for 12 months and then ends. The parties may agree a new SOW in writing. A party that does not wish to discuss a new SOW will say so at least 30 days before the end date.
+
+4. Access. Vendor staff will have limited access to Customer's internal systems and will follow Customer's security policies.
+
+5. Liability. Vendor's liability is limited to a reasonable amount in view of the fees paid under this SOW.$body$,
+$json${
+  "auto_renew": false,
+  "notice_days": 30,
+  "price_increase_cap_pct": null,
+  "data_training_allowed": null,
+  "liability_cap": "\"A reasonable amount\" in view of the fees paid. No figure is given.",
+  "summary": "A one-year consulting SOW that ends by itself; a new SOW must be agreed in writing. The liability limit has no figure, and nothing is said about price increases or about using our data to train AI.",
+  "confidence": 0.45,
+  "field_confidence": {"auto_renew": 0.96, "notice_days": 0.74, "price_increase_cap_pct": 0.85, "data_training_allowed": 0.7, "liability_cap": 0.45},
+  "field_quotes": {
+    "auto_renew": "runs for 12 months and then ends",
+    "notice_days": "will say so at least 30 days before the end date",
+    "price_increase_cap_pct": "",
+    "data_training_allowed": "",
+    "liability_cap": "Vendor's liability is limited to a reasonable amount in view of the fees paid under this SOW."
+  }
+}$json$);

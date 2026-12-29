@@ -49,6 +49,29 @@ export type SpendRow = {
   annual_value_usd: number;
 };
 
+// What the AI (or demo mode) read in a contract. null = not found in the text.
+export type TermField = 'auto_renew' | 'notice_days' | 'price_increase_cap_pct' | 'data_training_allowed' | 'liability_cap';
+export type Terms = {
+  auto_renew: boolean | null;
+  notice_days: number | null;
+  price_increase_cap_pct: number | null;
+  data_training_allowed: boolean | null;
+  liability_cap: string | null;
+};
+export type Extraction = Terms & {
+  summary: string;
+  confidence: number;
+  field_confidence: Record<TermField, number>;
+  field_quotes: Record<TermField, string>;
+};
+export type SavedExtraction = Extraction & {
+  id: number;
+  contract_id: number;
+  approved_by_human: boolean;
+  approved_at: string | null;
+};
+export type SampleContract = { id: number; contract_id: number; title: string; body: string };
+
 export type IntakeRequest = {
   id: number;
   requester_team: string;

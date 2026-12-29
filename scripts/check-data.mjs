@@ -58,6 +58,7 @@ const contracts = await read('contracts?order=id');
 const requests = await read('intake_requests?order=id');
 const renewals = await read('renewals_due');
 const spend = await read('spend_by_category');
+const samples = await read('sample_contracts?order=id');
 
 const vendorById = new Map(vendors.map((v) => [v.id, v]));
 const running = contracts.filter((c) => c.status !== 'terminated');
@@ -116,6 +117,29 @@ check('An MSA carries no money itself, every other contract does',
 
 check('No intake request is dated after today',
   requests.filter((r) => r.created_at.slice(0, 10) > today).map((r) => `request ${r.id}`));
+
+// The three sample contracts must say the same as the contracts table, and the
+// prepared AI answers must quote words that are really in the text.
+check('There are 3 sample contracts', expect(samples.length === 3, `found ${samples.length}`));
+const longDate = (date) => new Date(date).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
+check('Sample contracts agree with the contracts table', samples.flatMap((s) => {
+  const c = contracts.find((row) => row.id === s.contract_id);
+  const name = vendorById.get(c.vendor_id).name;
+  const e = s.demo_extraction;
+  const mustContain = [name, longDate(c.start_date), `${c.term_months} months`, `${c.notice_days} days`,
+    `USD ${Number(c.annual_value_usd).toLocaleString('en-US')}`];
+  return [
+    ...mustContain.filter((text) => !s.body.includes(text)).map((text) => `${name}: the text does not mention "${text}"`),
+    ...['auto_renew', 'notice_days', 'price_increase_cap_pct'].filter((f) => e[f] !== c[f]).map((f) => `${name}: ${f} is ${e[f]}, expected ${c[f]}`),
+  ];
+}));
+check('Prepared answers quote the contract, and overall confidence = the lowest field', samples.flatMap((s) => {
+  const e = s.demo_extraction;
+  return [
+    ...Object.entries(e.field_quotes).filter(([, q]) => !s.body.includes(q)).map(([f]) => `sample ${s.id}: quote for ${f} is not in the text`),
+    ...expect(e.confidence === Math.min(...Object.values(e.field_confidence)), `sample ${s.id}: confidence ${e.confidence}`),
+  ];
+}));
 
 // Try to write as a visitor. The filter matches no row, so even if security
 // were broken this could not change any data.

@@ -4,7 +4,7 @@ A small, open-source tool for vendor contracts, renewals and spend, built on [Su
 
 > **Sample data, fictional company.** Northwind Cloud, its vendors, prices and contracts are all invented. Any similarity to a real vendor is a coincidence.
 
-Work in progress. The Overview, Renewals, Contracts and Intake screens are ready; AI contract review comes next.
+Work in progress. All five screens work locally; the online demo and screenshots come next.
 
 ## Run it locally
 
@@ -37,6 +37,14 @@ npm run build      # check the code and build the website
 Run the two checks right after `db:reset`, because they expect the original sample data.
 
 The demo date is fixed at 26 December 2026, so the renewals list always looks the same. The database uses ports 56320 to 56329, so it can run next to another Supabase project. Supabase Studio is at <http://127.0.0.1:56323>.
+
+## AI contract review
+
+The function in `supabase/functions/extract-terms` reads a contract and suggests its key terms. A person checks each term against the quoted words and approves it.
+
+**Demo mode is the default.** It only knows the three sample contracts and returns answers prepared in advance, so it needs no key and costs nothing.
+
+**Live mode** sends the pasted text to an AI provider (Anthropic) and only works for the signed-in owner. It needs two secrets, stored in Supabase and never in the website: `AI_LIVE_MODE=true` and `ANTHROPIC_API_KEY`. Do not paste real contracts unless your company allows it.
 
 ## About the numbers
 

@@ -123,6 +123,7 @@ create table public.contract_terms_extracted (
   summary                text,
   confidence             numeric(3,2) not null check (confidence between 0 and 1),
   field_confidence       jsonb not null default '{}'::jsonb check (jsonb_typeof(field_confidence) = 'object'),
+  field_quotes           jsonb not null default '{}'::jsonb check (jsonb_typeof(field_quotes) = 'object'),
   approved_by_human      boolean not null default false,
   approved_at            timestamptz,
   -- Approved rows must have an approval time, and the others must not.
@@ -139,7 +140,8 @@ comment on column public.contract_terms_extracted.price_increase_cap_pct is 'Pri
 comment on column public.contract_terms_extracted.data_training_allowed is 'May the vendor train AI on our data? NULL = the text does not say.';
 comment on column public.contract_terms_extracted.liability_cap is 'Liability cap, in words.';
 comment on column public.contract_terms_extracted.summary is 'Short plain-language summary.';
-comment on column public.contract_terms_extracted.confidence is 'Overall confidence of the AI, from 0 to 1.';
+comment on column public.contract_terms_extracted.confidence is 'Overall confidence of the AI, from 0 to 1. It is the lowest field confidence.';
 comment on column public.contract_terms_extracted.field_confidence is 'Confidence per field, for example {"notice_days": 0.95}. Lets the app show unsure fields in amber.';
+comment on column public.contract_terms_extracted.field_quotes is 'The words in the contract that each field was read from, so a person can check them.';
 comment on column public.contract_terms_extracted.approved_by_human is 'True = a person checked and approved the terms.';
 comment on column public.contract_terms_extracted.approved_at is 'When it was approved. NULL while waiting.';

@@ -7,6 +7,7 @@ import Contracts from './screens/Contracts';
 import Intake from './screens/Intake';
 import Overview from './screens/Overview';
 import Renewals from './screens/Renewals';
+import Review from './screens/Review';
 import SignIn from './screens/SignIn';
 
 const PAGES = [
@@ -14,6 +15,7 @@ const PAGES = [
   { path: '#/renewals', label: 'Renewals' },
   { path: '#/contracts', label: 'Contracts' },
   { path: '#/intake', label: 'Intake' },
+  { path: '#/review', label: 'AI review' },
 ];
 const getToday = () => supabase.rpc('app_today');
 
@@ -41,6 +43,7 @@ export default function App() {
   if (hash === '#/renewals') screen = <Renewals />;
   if (hash === '#/contracts') screen = <Contracts />;
   if (hash === '#/intake') screen = <Intake isOwner={owner.isOwner} />;
+  if (hash === '#/review') screen = <Review isOwner={owner.isOwner} />;
   if (hash === '#/sign-in') screen = <SignIn owner={owner} />;
 
   return (
@@ -55,13 +58,13 @@ export default function App() {
             <img src="/favicon.svg" alt="" className="size-7" />
             <span>Procurement OS <span className="hidden font-normal text-stone-600 sm:inline">Northwind Cloud</span></span>
           </a>
-          <nav aria-label="Main" className="order-last flex w-full gap-1 text-sm sm:order-none sm:w-auto">
+          <nav aria-label="Main" className="order-last -mx-2 flex w-[calc(100%+1rem)] justify-between overflow-x-auto text-sm whitespace-nowrap sm:mx-0 sm:justify-start sm:gap-1 sm:order-none sm:w-auto">
             {PAGES.map((p) => (
               <a
                 key={p.path}
                 href={p.path}
                 aria-current={hash === p.path ? 'page' : undefined}
-                className={`rounded-lg px-3 py-1.5 ${hash === p.path ? 'bg-emerald-50 font-medium text-emerald-900' : 'text-stone-600 hover:bg-stone-100'}`}
+                className={`rounded-lg px-2 py-1.5 sm:px-3 ${hash === p.path ? 'bg-emerald-50 font-medium text-emerald-900' : 'text-stone-600 hover:bg-stone-100'}`}
               >
                 {p.label}
               </a>
