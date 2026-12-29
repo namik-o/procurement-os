@@ -6,8 +6,8 @@ select plan(23);
 
 -- Two test users: one is an owner, the other only has an account.
 insert into auth.users (id, email) values
-  ('00000000-0000-0000-0000-000000000001', 'owner@example.com'),
-  ('00000000-0000-0000-0000-000000000002', 'someone@example.com');
+  ('00000000-0000-0000-0000-000000000001', 'pgtap-owner@example.com'),
+  ('00000000-0000-0000-0000-000000000002', 'pgtap-other@example.com');
 insert into public.app_owners (user_id) values ('00000000-0000-0000-0000-000000000001');
 
 select is(

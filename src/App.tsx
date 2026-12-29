@@ -85,7 +85,7 @@ export default function App() {
       </header>
       <main className="mx-auto max-w-7xl px-4 py-8 sm:px-6">
         {owner.expired && (
-          <p role="alert" className="mb-6 rounded-lg bg-amber-100 p-3 text-sm text-amber-950">
+          <p role="alert" className="sticky top-3 z-20 mb-6 rounded-lg border border-amber-300 bg-amber-100 p-3 text-sm text-amber-950">
             Your sign-in is no longer valid, so you were signed out.{' '}
             <a href="#/sign-in" className="font-medium underline">Sign in again</a>
           </p>
