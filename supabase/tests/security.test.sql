@@ -2,7 +2,7 @@
 -- Everything happens in one transaction that is undone at the end.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(23);
+select plan(29);
 
 -- Two test users: one is an owner, the other only has an account.
 insert into auth.users (id, email) values
@@ -25,6 +25,9 @@ select throws_ok('update public.contracts set annual_value_usd = 1', '42501', nu
 select throws_ok($$insert into public.intake_requests (requester_team, tool_name, business_reason, estimated_annual_cost_usd) values ('data', 'X', 'X', 1)$$, '42501', null, 'visitor cannot submit intake requests');
 select throws_ok('delete from public.contract_terms_extracted', '42501', null, 'visitor cannot delete extracted terms');
 select is((select count(*) from public.sample_contracts), 3::bigint, 'visitor can read the sample contracts');
+select isnt_empty('select 1 from public.cloud_findings', 'visitor can read the cloud findings');
+select throws_ok($$insert into public.cloud_decisions values ('pgtap', 'keep')$$, '42501', null, 'visitor cannot decide about findings');
+select throws_ok('delete from public.cloud_bill_lines', '42501', null, 'visitor cannot change the cloud bill');
 select throws_ok('update public.sample_contracts set body = body', '42501', null, 'visitor cannot edit the sample contracts');
 reset role;
 
@@ -37,6 +40,7 @@ select throws_ok($$insert into public.intake_requests (requester_team, tool_name
 select is_empty($$update public.contracts set annual_value_usd = 1 returning id$$, 'other user cannot edit contracts');
 select is_empty($$delete from public.intake_requests returning id$$, 'other user cannot delete requests');
 select throws_ok($$insert into public.contract_terms_extracted (contract_id, confidence) values (1, 0.9)$$, '42501', null, 'other user cannot save extracted terms');
+select throws_ok($$insert into public.cloud_decisions values ('pgtap', 'keep')$$, '42501', null, 'other user cannot decide about findings');
 select throws_ok($$insert into public.app_owners (user_id) values ('00000000-0000-0000-0000-000000000002')$$, '42501', null, 'other user cannot make themselves an owner');
 reset role;
 
@@ -47,6 +51,8 @@ select is(public.is_owner(), true, 'owner is an owner');
 select lives_ok($$insert into public.intake_requests (requester_team, tool_name, business_reason, estimated_annual_cost_usd) values ('data', 'X', 'X', 1)$$, 'owner can submit intake requests');
 select isnt_empty($$update public.contracts set status = 'renewing' where id = 2 returning id$$, 'owner can edit contracts');
 select throws_ok($$insert into public.contract_terms_extracted (contract_id, confidence, approved_by_human) values (1, 0.9, true)$$, '23514', null, 'approved terms need an approval time');
+select lives_ok($$insert into public.cloud_decisions values ('pgtap', 'reduce')$$, 'owner can decide about findings');
+select throws_ok($$insert into public.cloud_decisions values ('pgtap-2', 'ignore')$$, '23514', null, 'a decision is reduce, keep or investigate');
 select lives_ok($$insert into public.contract_terms_extracted (contract_id, confidence, approved_by_human, approved_at) values (1, 0.9, true, now())$$, 'owner can approve extracted terms');
 reset role;
 

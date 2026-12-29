@@ -3,6 +3,7 @@ import { formatDate } from './lib/format';
 import { supabase } from './lib/supabase';
 import { useOwner } from './lib/useOwner';
 import { useQuery } from './lib/useQuery';
+import CloudBill from './screens/CloudBill';
 import Contracts from './screens/Contracts';
 import Intake from './screens/Intake';
 import Overview from './screens/Overview';
@@ -16,6 +17,7 @@ const PAGES = [
   { path: '#/contracts', label: 'Contracts' },
   { path: '#/intake', label: 'Intake' },
   { path: '#/review', label: 'AI review' },
+  { path: '#/cloud', label: 'Cloud bill' },
 ];
 const getToday = () => supabase.rpc('app_today');
 
@@ -44,6 +46,7 @@ export default function App() {
   if (hash === '#/contracts') screen = <Contracts />;
   if (hash === '#/intake') screen = <Intake isOwner={owner.isOwner} />;
   if (hash === '#/review') screen = <Review owner={owner} />;
+  if (hash === '#/cloud') screen = <CloudBill isOwner={owner.isOwner} />;
   // A used or expired sign-in link comes back as #error=... instead of a page.
   const linkFailed = hash.startsWith('#error=');
   if (hash === '#/sign-in' || linkFailed) screen = <SignIn owner={owner} linkFailed={linkFailed} />;
@@ -60,7 +63,7 @@ export default function App() {
             <img src="/favicon.svg" alt="" className="size-7" />
             <span>Procurement OS <span className="hidden font-normal text-stone-600 sm:inline">Northwind Cloud</span></span>
           </a>
-          <nav aria-label="Main" className="order-last -mx-2 flex w-[calc(100%+1rem)] justify-between overflow-x-auto text-sm whitespace-nowrap sm:mx-0 sm:justify-start sm:gap-1 sm:order-none sm:w-auto">
+          <nav aria-label="Main" className="order-last -mx-2 flex w-[calc(100%+1rem)] flex-wrap text-sm whitespace-nowrap sm:mx-0 sm:gap-1 sm:order-none sm:w-auto">
             {PAGES.map((p) => (
               <a
                 key={p.path}

@@ -6,6 +6,7 @@
 // By default it checks the local database. To check another project, set
 // SUPABASE_URL and SUPABASE_ANON_KEY (the public key, never the secret one).
 import { execFileSync } from 'node:child_process';
+import { readBills, readUsage } from './focus.mjs';
 
 let url = process.env.SUPABASE_URL;
 let key = process.env.SUPABASE_ANON_KEY;
@@ -140,6 +141,65 @@ check('Prepared answers quote the contract, and overall confidence = the lowest 
     ...expect(e.confidence === Math.min(...Object.values(e.field_confidence)), `sample ${s.id}: confidence ${e.confidence}`),
   ];
 }));
+
+// ---- Cloud bill: repeat every calculation from the original files in /data ----
+const lines = readBills();
+const usage = readUsage();
+const summary = await read('cloud_bill_summary');
+const findings = await read('cloud_findings');
+const total = (rows, column = 'effective_cost') => rows.reduce((t, r) => t + r[column], 0);
+const near = (a, b) => Math.abs(a - b) < 0.02; // 1 cent of rounding
+const groupBy = (rows, key) => Map.groupBy(rows, key);
+
+check('Cloud bill in the database = the FOCUS files', ['AWS', 'Google Cloud'].flatMap((p) => {
+  const file = lines.filter((l) => l.provider === p);
+  const db = summary.filter((s) => s.provider === p);
+  return expect(near(total(file), total(db, 'cost_usd')) && file.length === total(db, 'line_count'),
+    `${p}: ${total(file)} in the file, ${total(db, 'cost_usd')} in the database`);
+}));
+
+const serverKey = (r) => [r.provider, r.service_name, r.product, r.env].join(':');
+const linesByServer = groupBy(lines, serverKey);
+check('Every row of the usage file belongs to servers on the bill',
+  usage.filter((u) => !linesByServer.has(serverKey(u))).map(serverKey));
+
+const expected = new Map(); // finding -> saving
+const flagged = new Set(); // servers to switch off or shrink
+for (const u of usage) {
+  const rows = linesByServer.get(serverKey(u)) ?? [];
+  const fullPrice = total(rows.filter((l) => l.pricing_category === 'Standard'));
+  if (u.peak_cpu_pct < 5) expected.set(`idle:${serverKey(u)}`, fullPrice);
+  else if (u.peak_cpu_pct < 40 && u.peak_memory_pct < 40) expected.set(`oversized:${serverKey(u)}`, Math.min(total(rows) / 2, fullPrice));
+  else continue;
+  flagged.add(serverKey(u));
+}
+for (const [id, rows] of groupBy(lines.filter((l) => l.commitment_status), (l) => l.commitment_id)) {
+  const unused = total(rows.filter((l) => l.commitment_status === 'Unused'));
+  if (unused > 0.1 * total(rows)) expected.set(`commitment:${id}`, unused);
+}
+for (const service of ['EC2', 'RDS', 'Compute Engine']) {
+  const rows = lines.filter((l) => l.service_name === service);
+  const used = rows.filter((l) => l.commitment_status === 'Used');
+  const unused = total(rows.filter((l) => l.commitment_status === 'Unused'));
+  if (unused > 0.1 * (total(used) + unused)) continue;
+  const discount = 1 - total(used) / total(used, 'list_cost');
+  const steady = rows.filter((l) => l.pricing_category === 'Standard' && l.charge_category === 'Usage' && !flagged.has(serverKey(l)));
+  const days = [...groupBy(steady, (l) => l.charge_date).values()].map((d) => total(d));
+  expected.set(`steady:${rows[0].provider}:${service}`, 0.8 * Math.min(...days) * days.length * discount);
+}
+for (const p of ['AWS', 'Google Cloud']) expected.set(`no-owner:${p}`, null);
+
+check('Cloud findings and savings = calculated again from the files', [
+  ...findings.filter((f) => !expected.has(f.finding_key)).map((f) => `not expected: ${f.finding_key}`),
+  ...[...expected].filter(([key, saving]) => {
+    const f = findings.find((row) => row.finding_key === key);
+    return !f || (saving === null ? f.saving_usd !== null : !near(f.saving_usd, saving));
+  }).map(([key, saving]) => `${key}: expected ${saving}`),
+]);
+check('No saving is larger than its cost, and all savings together are less than the bill', [
+  ...findings.filter((f) => f.saving_usd > f.cost_usd + 0.01).map((f) => f.finding_key),
+  ...expect(total(findings, 'saving_usd') < total(lines), 'savings are larger than the bill'),
+]);
 
 // Try to write as a visitor. The filter matches no row, so even if security
 // were broken this could not change any data.

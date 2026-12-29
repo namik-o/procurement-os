@@ -72,6 +72,42 @@ export type SavedExtraction = Extraction & {
 };
 export type SampleContract = { id: number; contract_id: number; title: string; body: string };
 
+export type BillSummary = {
+  provider: string;
+  service_name: string;
+  account: string;
+  team: string | null;
+  env: string | null;
+  line_count: number;
+  cost_usd: number;
+  unused_commitment_usd: number;
+};
+export type BillLine = {
+  id: number;
+  charge_date: string;
+  provider: string;
+  service_name: string;
+  charge_description: string;
+  team: string | null;
+  env: string | null;
+  consumed_quantity: number | null;
+  consumed_unit: string | null;
+  effective_cost: number;
+};
+export type Finding = {
+  finding_key: string;
+  kind: string;
+  provider: string;
+  title: string;
+  team: string | null;
+  cost_usd: number;
+  saving_usd: number | null; // null = no estimate
+  evidence: string;
+  next_step: string;
+};
+export type Decision = 'reduce' | 'keep' | 'investigate';
+export type CloudDecision = { finding_key: string; decision: Decision };
+
 export type IntakeRequest = {
   id: number;
   requester_team: string;

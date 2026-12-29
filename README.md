@@ -4,7 +4,7 @@
 
 A fast-growing software company buys from new vendors every month. Contracts end up in different inboxes, some renew by themselves at a higher price, and nobody is sure which vendors can see customer data. Procurement OS puts vendors, contracts, renewals and new purchase requests in one place. Procurement sees what needs a decision and when, and finance sees what the company has committed to spend.
 
-> **Sample data, fictional company.** Northwind Cloud, its vendors, prices and contracts are all invented. Any similarity to a real vendor is a coincidence. The demo date is fixed at 26 December 2026.
+> **Sample data, fictional company.** Northwind Cloud, its contracts, prices and usage are all invented, and so are its vendors, except AWS and Google Cloud on the cloud bill. Nothing here shows what those two really charge. The demo date is fixed at 26 December 2026.
 
 ![Overview: total annual spend, active contracts, decisions needed, spend by category and the next deadlines](docs/screenshots/overview.png)
 
@@ -34,6 +34,14 @@ AI suggests five terms: auto-renewal, notice period, price increase cap, use of 
 
 ![AI review with one unclear term marked in amber](docs/screenshots/ai-review.png)
 
+### Cloud bill: pay only for what is used
+
+One month of AWS and Google Cloud costs in [FOCUS](https://focus.finops.org), the open format that gives every provider's bill the same columns. The app looks for commitments nobody used, servers that are idle or too big, steady use at full price, and costs without an owner. Each finding shows its evidence and an estimated saving. A person decides: reduce, keep or investigate.
+
+A bill shows what was charged, not how busy a server was. So the app combines it with a second file from monitoring.
+
+![Cloud bill with findings, estimated savings and decisions](docs/screenshots/cloud-bill.png)
+
 ## Human in the loop
 
 **AI suggests, a person approves.**
@@ -41,6 +49,7 @@ AI suggests five terms: auto-renewal, notice period, price increase cap, use of 
 - Every term shows a confidence score and a quote from the contract, so it can be checked in seconds.
 - Terms below 80% confidence are marked in amber. In live mode, a quote that is not really in the contract also gets a low score.
 - The owner can correct any term. Nothing counts as final until they click "Approve terms", and the approval time is saved.
+- The cloud bill works the same way. Its findings come from fixed rules, not AI, and a saving only counts as agreed when the owner chooses "Reduce".
 
 The public demo uses three sample contracts with answers prepared in advance, so it calls no AI and costs nothing. Live mode is built for the signed-in owner only. It has been tested with a stand-in for the AI service, not yet with a real one.
 
@@ -62,6 +71,8 @@ erDiagram
     vendors ||--o{ contracts : signs
     contracts ||--o{ contract_terms_extracted : "terms read by AI"
     contracts ||--o| sample_contracts : "demo text"
+    cloud_bill_lines }o--o| server_usage : "how busy"
+    cloud_bill_lines ||--o{ cloud_decisions : "findings decided"
     intake_requests {
         text tool_name
         text status
@@ -79,20 +90,23 @@ erDiagram
 
 - **Dates cannot disagree.** The database calculates the renewal date and the notice deadline from the contract itself.
 - **Security is in the database, not only on the screen.** Anyone can read the sample data. Only a listed owner can change it, and new sign-ups are off.
-- **The numbers are checked.** One script recalculates every date and total. Another tests what visitors, other users and the owner may do.
+- **The numbers are checked.** One script recalculates every date, total and saving. Another tests what visitors, other users and the owner may do.
 
 Built with Supabase (Postgres, Row Level Security, Auth, Edge Functions), React, TypeScript and Tailwind CSS.
 
 ## What I would build next
 
-- **Cloud bill review** with the open [FOCUS](https://focus.finops.org) format, to compare what is paid for with what is used
+- **Monthly bill import** straight from the cloud providers, with a check that agreed savings really happened
 - **Approval steps** by amount and risk, for example security review before customer data is shared
 - **Slack alerts** 60, 30 and 14 days before a notice deadline
 - **Spend forecast** that includes planned renewals and price increases
 
 ## About the numbers
 
-This tool covers software and service contracts. The usage-based cloud bill of the same fictional company is in a separate project, the [cloud spend review](https://namik-o.github.io/cloud-spend-review/). That project uses some real vendor names with invented prices; this one uses only invented names, so the two vendor lists do not match.
+- **Two kinds of spend.** The total on the Overview screen is software and service contracts for a year. The cloud bill is separate: one month, billed by use.
+- **Real names, invented numbers.** AWS and Google Cloud are real companies, because the FOCUS format is easier to follow with real services. Their prices and usage here are invented. All other vendors are fictional.
+- **How savings are estimated.** Oversized servers are halved only if processor and memory both stayed below 40%. New commitments cover 80% of the quietest day, after leaving out servers that are idle or oversized, so no saving is counted twice. Savings are upper limits: an unused commitment only pays off if other work can move onto it.
+- **Same company, another project.** The bills in [`data`](data) are the AWS and Google Cloud part of my [cloud spend review](https://namik-o.github.io/cloud-spend-review/) for November 2026. That project looks at three months, so its commitment savings differ a little. Its software vendors are also different.
 
 ## Run it on your computer
 
@@ -119,6 +133,7 @@ Other commands:
 npm run db:reset   # rebuild the sample data from scratch (this also removes local owners)
 npm run check      # check that every total and date in the sample data agrees
 npm run test:db    # check who can read and who can write
+npm run seed:cloud # rebuild the cloud bill data after changing a file in /data
 npm run build      # check the code and build the website
 ```
 
