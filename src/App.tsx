@@ -43,8 +43,10 @@ export default function App() {
   if (hash === '#/renewals') screen = <Renewals />;
   if (hash === '#/contracts') screen = <Contracts />;
   if (hash === '#/intake') screen = <Intake isOwner={owner.isOwner} />;
-  if (hash === '#/review') screen = <Review isOwner={owner.isOwner} />;
-  if (hash === '#/sign-in') screen = <SignIn owner={owner} />;
+  if (hash === '#/review') screen = <Review owner={owner} />;
+  // A used or expired sign-in link comes back as #error=... instead of a page.
+  const linkFailed = hash.startsWith('#error=');
+  if (hash === '#/sign-in' || linkFailed) screen = <SignIn owner={owner} linkFailed={linkFailed} />;
 
   return (
     <>
@@ -81,7 +83,15 @@ export default function App() {
           </div>
         </div>
       </header>
-      <main className="mx-auto max-w-7xl px-4 py-8 sm:px-6">{screen}</main>
+      <main className="mx-auto max-w-7xl px-4 py-8 sm:px-6">
+        {owner.expired && (
+          <p role="alert" className="mb-6 rounded-lg bg-amber-100 p-3 text-sm text-amber-950">
+            Your sign-in is no longer valid, so you were signed out.{' '}
+            <a href="#/sign-in" className="font-medium underline">Sign in again</a>
+          </p>
+        )}
+        {screen}
+      </main>
     </>
   );
 }

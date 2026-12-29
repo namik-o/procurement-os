@@ -4,6 +4,7 @@ import { Badge, buttonStyle, Card, Field, inputStyle, PageTitle, Waiting } from 
 import { formatDate } from '../lib/format';
 import { supabase } from '../lib/supabase';
 import type { Extraction, SampleContract, SavedExtraction, TermField, Terms } from '../lib/types';
+import type { Owner } from '../lib/useOwner';
 import { useQuery } from '../lib/useQuery';
 
 const LOW_CONFIDENCE = 0.8;
@@ -73,7 +74,9 @@ function TermRow({ field, label, extraction, children }: { field: TermField; lab
   );
 }
 
-function ResultForm({ result, isOwner, onApproved }: { result: Result; isOwner: boolean; onApproved: () => Promise<void> }) {
+function ResultForm({ result, isOwner, onApproved, onReadAgain }: {
+  result: Result; isOwner: boolean; onApproved: () => Promise<void>; onReadAgain: () => void;
+}) {
   const { extraction } = result;
   const [terms, setTerms] = useState<Terms>({
     auto_renew: extraction.auto_renew,
@@ -136,7 +139,13 @@ function ResultForm({ result, isOwner, onApproved }: { result: Result; isOwner: 
       </fieldset>
       {state === 'approved' && <p role="status" className="mt-4 font-medium text-emerald-800">✓ Approved by you and saved as final.</p>}
       {state === 'failed' && <p role="alert" className="mt-3 text-sm text-red-800">Could not save. Sign in again and retry.</p>}
-      {!canApprove && (
+      {isOwner && !canApprove && (
+        <p className="mt-3 rounded-lg bg-amber-100 p-3 text-sm text-amber-950">
+          This was read before you signed in, so it was not saved.{' '}
+          <button type="button" onClick={onReadAgain} className="font-medium underline">Read it again to approve</button>
+        </p>
+      )}
+      {!isOwner && (
         <p className="mt-3 rounded-lg bg-stone-100 p-3 text-sm text-stone-700">
           Nothing was saved. Only the signed-in owner can correct and approve terms.{' '}
           <a href="#/sign-in" className="font-medium text-emerald-800 underline">Owner sign-in</a>
@@ -146,7 +155,8 @@ function ResultForm({ result, isOwner, onApproved }: { result: Result; isOwner: 
   );
 }
 
-export default function Review({ isOwner }: { isOwner: boolean }) {
+export default function Review({ owner }: { owner: Owner }) {
+  const { isOwner } = owner;
   const samples = useQuery<SampleContract[]>(getSamples);
   const contracts = useQuery<ContractName[]>(getContracts);
   const saved = useQuery<SavedExtraction[]>(getSaved);
@@ -185,6 +195,8 @@ export default function Review({ isOwner }: { isOwner: boolean }) {
     } else {
       setResult(data);
       if (data.id !== null) await saved.reload();
+      // Not saved although we look signed in? Then the login may have ended.
+      else if (isOwner) await owner.recheck();
     }
     setReading(false);
   }
@@ -230,7 +242,7 @@ export default function Review({ isOwner }: { isOwner: boolean }) {
 
         <Card title="2. Check and approve" note={result ? `${nameOf(result.contract_id)}. ${MODE_NOTE[result.mode]}` : undefined}>
           {result
-            ? <ResultForm key={result.id ?? result.contract_id} result={result} isOwner={isOwner} onApproved={saved.reload} />
+            ? <ResultForm key={result.id ?? result.contract_id} result={result} isOwner={isOwner} onApproved={saved.reload} onReadAgain={() => void read()} />
             : <p className="text-sm text-stone-600">{reading ? 'Reading the contract…' : 'The suggested terms appear here, each with the words they came from.'}</p>}
         </Card>
       </div>

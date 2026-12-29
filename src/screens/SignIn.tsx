@@ -3,7 +3,7 @@ import { buttonStyle, Card, Field, inputStyle, PageTitle } from '../components/u
 import { supabase } from '../lib/supabase';
 import type { Owner } from '../lib/useOwner';
 
-export default function SignIn({ owner }: { owner: Owner }) {
+export default function SignIn({ owner, linkFailed }: { owner: Owner; linkFailed: boolean }) {
   const [state, setState] = useState<'ready' | 'sending' | 'sent' | 'failed'>('ready');
 
   async function send(e: FormEvent<HTMLFormElement>) {
@@ -23,6 +23,11 @@ export default function SignIn({ owner }: { owner: Owner }) {
   return (
     <div className="max-w-md">
       <PageTitle title="Owner sign-in">Visitors can look at everything without signing in. Only the owner can make changes.</PageTitle>
+      {linkFailed && !owner.email && (
+        <p role="alert" className="mb-4 rounded-lg bg-amber-100 p-3 text-sm text-amber-950">
+          This sign-in link was already used or has expired. Ask for a new one below, and open the newest email.
+        </p>
+      )}
       <Card>
         {owner.email ? (
           <p>
